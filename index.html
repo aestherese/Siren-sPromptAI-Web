@@ -536,9 +536,128 @@
   .divider { height: 1px; background: var(--border); margin: 20px 0; }
 
   @media (max-width: 900px) {
-    .shell { grid-template-columns: 1fr; grid-template-rows: auto; }
+    .shell {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto;
+    }
     .sidebar { display: none; }
-    .output-panel { border-left: none; border-top: 1px solid var(--border); min-height: 400px; }
+    .main { padding: 16px; }
+    .output-panel {
+      border-left: none;
+      border-top: 1px solid var(--border);
+      padding: 16px;
+      min-height: auto;
+    }
+    .row2, .row3 { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .card-grid.cg-3 { grid-template-columns: repeat(2, 1fr); }
+
+    /* mobile-only mode + varian strip — shown only on mobile */
+    .mobile-controls { display: block; }
+  }
+
+  @media (min-width: 901px) {
+    .mobile-controls { display: none; }
+  }
+
+  /* mobile mode switcher */
+  .mobile-controls {
+    margin-bottom: 20px;
+  }
+  .mobile-mode-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .mobile-mode-btn {
+    flex: 1;
+    padding: 10px 8px;
+    border-radius: 8px;
+    border: .5px solid var(--border);
+    background: var(--bg2);
+    color: var(--text2);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+  }
+  .mobile-mode-btn.active {
+    background: var(--gold-glow);
+    border-color: var(--gold2);
+    color: var(--gold);
+  }
+
+  /* mobile varian collapsible */
+  .mobile-varian-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--bg2);
+    border: .5px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 6px;
+    transition: border-color .15s;
+  }
+  .mobile-varian-header:hover { border-color: var(--border2); }
+  .mobile-varian-header .mvh-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mobile-varian-header .mvh-count {
+    font-size: 11px;
+    color: var(--gold);
+    background: var(--gold-glow);
+    border: .5px solid var(--gold2);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .mobile-varian-header .mvh-arrow {
+    font-size: 11px;
+    color: var(--text3);
+    transition: transform .2s;
+  }
+  .mobile-varian-header.open .mvh-arrow { transform: rotate(180deg); }
+
+  .mobile-varian-body {
+    display: none;
+    background: var(--bg2);
+    border: .5px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 10px 10px 12px;
+    margin-bottom: 4px;
+  }
+  .mobile-varian-body.open { display: block; }
+  .mobile-varian-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mobile-varian-pill {
+    font-size: 12px;
+    font-weight: 400;
+    padding: 5px 12px;
+    border: .5px solid var(--border2);
+    border-radius: 20px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Inter', sans-serif;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .mobile-varian-pill.sel {
+    background: var(--gold-glow);
+    border-color: var(--gold2);
+    color: var(--gold);
+    font-weight: 500;
   }
 </style>
 </head>
@@ -586,6 +705,26 @@
 
   <!-- ══ MAIN FORM ══ -->
   <main class="main">
+
+    <!-- ── MOBILE ONLY: mode + varian ── -->
+    <div class="mobile-controls">
+      <div class="mobile-mode-row">
+        <button class="mobile-mode-btn active" data-mode="product" onclick="switchMode(this, true)">◈ Product Shoot</button>
+        <button class="mobile-mode-btn" data-mode="ugc" onclick="switchMode(this, true)">◉ UGC Influencer</button>
+      </div>
+      <div class="mobile-varian-header" onclick="toggleMobileVarian(this)">
+        <div class="mvh-label">
+          🫧 Varian Siren's Call
+          <span class="mvh-count" id="mv-count">0 dipilih</span>
+        </div>
+        <span class="mvh-arrow">▼</span>
+      </div>
+      <div class="mobile-varian-body" id="mobile-varian-body">
+        <div class="mobile-varian-grid" id="mobile-varian-list">
+          <!-- injected by JS -->
+        </div>
+      </div>
+    </div>
 
     <!-- ────── PRODUCT SHOOT ────── -->
     <div id="sec-product">
@@ -927,32 +1066,21 @@ const state = {
   u: { shot: 'medium shot, upper body, holding perfume bottle', scene: 'cozy bedroom, soft natural light', cam: 'hp' }
 };
 
-// Build varian sidebar
-(function() {
-  const wrap = document.getElementById('varian-list');
-  VARIANS.forEach(v => {
-    const btn = document.createElement('button');
-    btn.className = 'varian-btn' + (DEFAULT_SEL.includes(v) ? ' sel' : '');
-    btn.dataset.val = v;
-    btn.innerHTML = `<span>${v}</span><span class="vchk">${DEFAULT_SEL.includes(v) ? '✓' : ''}</span>`;
-    btn.onclick = function() {
-      this.classList.toggle('sel');
-      this.querySelector('.vchk').textContent = this.classList.contains('sel') ? '✓' : '';
-      build();
-    };
-    wrap.appendChild(btn);
-  });
-})();
+// Build varian sidebar — replaced by buildVarianLists() below
+// (called after DOM ready)
 
 function getVarians() {
   return Array.from(document.querySelectorAll('#varian-list .varian-btn.sel')).map(b => b.dataset.val);
 }
 
-// Mode switch
+// Mode switch — syncs desktop sidebar + mobile buttons
 function switchMode(el) {
+  const mode = el.dataset.mode;
   document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-  el.classList.add('active');
-  currentMode = el.dataset.mode;
+  document.querySelectorAll('.mobile-mode-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll(`.mode-btn[data-mode="${mode}"], .mobile-mode-btn[data-mode="${mode}"]`)
+    .forEach(b => b.classList.add('active'));
+  currentMode = mode;
   document.getElementById('sec-product').classList.toggle('hidden', currentMode !== 'product');
   document.getElementById('sec-ugc').classList.toggle('hidden', currentMode !== 'ugc');
   document.getElementById('tip-main').innerHTML = currentMode === 'product'
@@ -999,6 +1127,71 @@ function toggleTheme() {
   const isDay = document.documentElement.classList.toggle('day');
   document.getElementById('theme-label').textContent = isDay ? 'Day' : 'Night';
   document.querySelector('.tt-icon').textContent = isDay ? '☀️' : '🌙';
+}
+
+// ── MOBILE VARIAN COLLAPSIBLE ──
+function toggleMobileVarian(header) {
+  header.classList.toggle('open');
+  document.getElementById('mobile-varian-body').classList.toggle('open');
+}
+
+// Build both desktop sidebar + mobile varian lists, kept in sync
+function buildVarianLists() {
+  const sidebar = document.getElementById('varian-list');
+  const mobile  = document.getElementById('mobile-varian-list');
+
+  VARIANS.forEach(v => {
+    const isSel = DEFAULT_SEL.includes(v);
+
+    // Desktop sidebar
+    const btn = document.createElement('button');
+    btn.className = 'varian-btn' + (isSel ? ' sel' : '');
+    btn.dataset.val = v;
+    btn.innerHTML = `<span>${v}</span><span class="vchk">${isSel ? '✓' : ''}</span>`;
+    btn.onclick = function() {
+      this.classList.toggle('sel');
+      this.querySelector('.vchk').textContent = this.classList.contains('sel') ? '✓' : '';
+      syncVarianFromDesktop(v, this.classList.contains('sel'));
+      build();
+    };
+    sidebar.appendChild(btn);
+
+    // Mobile pill
+    const pill = document.createElement('button');
+    pill.className = 'mobile-varian-pill' + (isSel ? ' sel' : '');
+    pill.dataset.val = v;
+    pill.textContent = v;
+    pill.onclick = function() {
+      this.classList.toggle('sel');
+      syncVarianFromMobile(v, this.classList.contains('sel'));
+      build();
+    };
+    mobile.appendChild(pill);
+  });
+
+  updateVarianCount();
+}
+
+function syncVarianFromDesktop(val, isSel) {
+  const pill = document.querySelector(`#mobile-varian-list .mobile-varian-pill[data-val="${val}"]`);
+  if (pill) pill.classList.toggle('sel', isSel);
+  updateVarianCount();
+}
+
+function syncVarianFromMobile(val, isSel) {
+  const btn = document.querySelector(`#varian-list .varian-btn[data-val="${val}"]`);
+  if (btn) {
+    btn.classList.toggle('sel', isSel);
+    const chk = btn.querySelector('.vchk');
+    if (chk) chk.textContent = isSel ? '✓' : '';
+  }
+  updateVarianCount();
+}
+
+function updateVarianCount() {
+  const n = getVarians().length;
+  const el = document.getElementById('mv-count');
+  if (el) el.textContent = n === 0 ? 'belum dipilih' : n + ' dipilih';
 }
 
 // ── BUILD PROMPT ──
@@ -1084,6 +1277,7 @@ document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', funct
 }));
 document.querySelectorAll('select, input, textarea').forEach(el => el.addEventListener('input', build));
 
+buildVarianLists();
 build();
 </script>
 </body>
