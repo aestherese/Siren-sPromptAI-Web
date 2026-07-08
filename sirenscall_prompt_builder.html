@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Siren's Call — AI Prompt Builder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@400;500;600&display=swap');
+
+  /* ── NIGHT (default) ── */
+  :root {
+    --bg:       #0a0a0c;
+    --bg2:      #111114;
+    --bg3:      #18181d;
+    --border:   #2a2a32;
+    --border2:  #3a3a46;
+    --text:     #f0ede6;
+    --text2:    #b8b4ac;
+    --text3:    #787880;
+    --gold:     #d4b47a;
+    --gold2:    #9a7a48;
+    --gold-glow:rgba(212,180,122,0.13);
+    --green:    #5aaa7a;
+    --green-bg: rgba(90,170,122,0.12);
+    --red:      #d06060;
+    --red-bg:   rgba(208,96,96,0.10);
+    --blue:     #6a8fc0;
+    --blue-bg:  rgba(106,143,192,0.10);
+  }
+
+  /* ── DAY MODE ── */
+  :root.day {
+    --bg:       #f7f5f0;
+    --bg2:      #ffffff;
+    --bg3:      #eeebe4;
+    --border:   #dedad2;
+    --border2:  #ccc8be;
+    --text:     #1a1814;
+    --text2:    #4a4640;
+    --text3:    #8a8680;
+    --gold:     #8a6020;
+    --gold2:    #b88840;
+    --gold-glow:rgba(138,96,32,0.08);
+    --green:    #2a7a4a;
+    --green-bg: rgba(42,122,74,0.10);
+    --red:      #a04040;
+    --red-bg:   rgba(160,64,64,0.08);
+    --blue:     #3a60a0;
+    --blue-bg:  rgba(58,96,160,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    transition: background .25s, color .25s;
+  }
+
+  /* force all text to not be thin */
+  input, select, textarea, button { font-weight: 400; }
+  .sidebar, .main, .output-panel { font-weight: 400; }
+
+  /* ── LAYOUT ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 220px 1fr 340px;
+    grid-template-rows: 64px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .brand-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--gold);
+  }
+  .brand-sub {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: .5px;
+  }
+  .dot-live {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* theme toggle */
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: .5px solid var(--border2);
+    background: var(--bg2);
+    color: var(--text2);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: .3px;
+    white-space: nowrap;
+  }
+  .theme-toggle:hover { border-color: var(--gold2); color: var(--gold); }
+  .theme-toggle .tt-icon { font-size: 13px; transition: transform .3s; }
+  :root.day .theme-toggle .tt-icon { transform: rotate(180deg); }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    background: var(--bg);
+    overflow-y: auto;
+  }
+  .sidebar-section {
+    padding: 0 18px;
+    margin-bottom: 28px;
+  }
+  .sidebar-label {
+    font-size: 9px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 10px;
+    padding-left: 2px;
+  }
+
+  /* Mode selector */
+  .mode-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .2px;
+    cursor: pointer;
+    transition: all .15s;
+    text-align: left;
+    margin-bottom: 2px;
+  }
+  .mode-btn { color: var(--text2); }
+  .mode-btn:hover { background: var(--bg3); color: var(--text); }
+  .mode-btn.active {
+    background: var(--gold-glow);
+    color: var(--gold);
+    border: .5px solid var(--gold2);
+  }
+  .mode-btn .icon { font-size: 14px; width: 16px; text-align: center; flex-shrink: 0; }
+
+  /* Varian pills in sidebar */
+  .varian-wrap { display: flex; flex-direction: column; gap: 3px; }
+  .varian-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: .5px solid transparent;
+    background: transparent;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all .15s;
+    text-align: left;
+  }
+  .varian-btn:hover { background: var(--bg3); color: var(--text); }
+  .varian-btn.sel {
+    background: var(--gold-glow);
+    border-color: var(--gold2);
+    color: var(--gold);
+  }
+  .varian-btn .vchk {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    border: .5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    flex-shrink: 0;
+  }
+  .varian-btn.sel .vchk {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #0a0a0c;
+  }
+
+  /* ── MAIN ── */
+  .main {
+    overflow-y: auto;
+    padding: 28px 32px;
+    background: var(--bg);
+  }
+
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .form-block { margin-bottom: 28px; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  select, input[type=text], textarea {
+    background: var(--bg2);
+    border: .5px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    padding: 9px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color .15s;
+    -webkit-appearance: none;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555560'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  select:focus, input:focus, textarea:focus { border-color: var(--gold2); }
+  textarea { resize: vertical; min-height: 60px; }
+  select option { background: var(--bg2); }
+
+  /* Card grids */
+  .card-grid { display: grid; gap: 8px; margin-bottom: 0; }
+  .cg-3 { grid-template-columns: repeat(3, 1fr); }
+  .cg-2 { grid-template-columns: repeat(2, 1fr); }
+
+  .opt-card {
+    border: .5px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+    background: var(--bg2);
+  }
+  .opt-card:hover { border-color: var(--border2); background: var(--bg3); }
+  .opt-card.sel { border-color: var(--gold2); background: var(--gold-glow); }
+  .opt-card .ci { font-size: 18px; color: var(--text3); margin-bottom: 5px; line-height: 1; }
+  .opt-card.sel .ci { color: var(--gold); }
+  .opt-card .cn { font-size: 12px; color: var(--text); font-weight: 500; }
+  .opt-card.sel .cn { color: var(--gold); }
+  .opt-card .cd { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.3; }
+
+  /* Toggles */
+  .tog-wrap { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tog {
+    font-size: 12px;
+    padding: 4px 10px;
+    border: .5px solid var(--border);
+    border-radius: 20px;
+    cursor: pointer;
+    background: var(--bg2);
+    color: var(--text2);
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .tog:hover { border-color: var(--border2); color: var(--text2); }
+  .tog.on { background: var(--gold-glow); border-color: var(--gold2); color: var(--gold); }
+
+  /* Face toggle */
+  .face-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .face-card {
+    border: .5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+    background: var(--bg2);
+  }
+  .face-card:hover { border-color: var(--border2); background: var(--bg3); }
+  .face-card.sel { border-color: var(--gold2); background: var(--gold-glow); }
+  .face-card .fi { font-size: 20px; color: var(--text3); margin-bottom: 5px; }
+  .face-card.sel .fi { color: var(--gold); }
+  .face-card .fn { font-size: 13px; color: var(--text); font-weight: 500; }
+  .face-card.sel .fn { color: var(--gold); }
+  .face-card .fd { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.3; }
+
+  .angle-info {
+    font-size: 11px;
+    padding: 7px 11px;
+    border-radius: 6px;
+    margin-top: 8px;
+    line-height: 1.5;
+    color: var(--text3);
+    background: var(--bg2);
+    border: .5px solid var(--border);
+  }
+  .angle-info.back { color: var(--gold); background: var(--gold-glow); border-color: var(--gold2); }
+
+  .hidden { display: none !important; }
+
+  /* ── OUTPUT PANEL ── */
+  .output-panel {
+    border-left: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 20px;
+    overflow-y: auto;
+    gap: 0;
+  }
+
+  .out-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  .out-tab {
+    font-size: 11px;
+    letter-spacing: .5px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: .5px solid var(--border);
+    cursor: pointer;
+    background: transparent;
+    color: var(--text3);
+    font-family: 'Inter', sans-serif;
+    transition: all .15s;
+  }
+  .out-tab.active { background: var(--gold-glow); border-color: var(--gold2); color: var(--gold); }
+
+  .out-section { display: none; flex-direction: column; flex: 1; gap: 12px; }
+  .out-section.show { display: flex; }
+
+  .out-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .out-meta-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+  .wc-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    border: .5px solid var(--border);
+    color: var(--text3);
+  }
+  .wc-badge.ok { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+  .wc-badge.warn { border-color: #c08040; color: #c08040; background: rgba(192,128,64,.10); }
+
+  .prompt-box {
+    background: var(--bg2);
+    border: .5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.85;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 120px;
+    flex: 1;
+  }
+  /* night mode highlights */
+  .prompt-box .hl-lock  { color: #6dcc96; font-weight: 600; }
+  .prompt-box .hl-scene { color: var(--text); }
+  .prompt-box .hl-neg   { color: #e07070; font-weight: 500; }
+
+  /* day mode — much stronger contrast */
+  :root.day .prompt-box .hl-lock  { color: #1a7a48; font-weight: 600; }
+  :root.day .prompt-box .hl-scene { color: #1a1814; }
+  :root.day .prompt-box .hl-neg   { color: #c03030; font-weight: 500; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .leg {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: .3px;
+  }
+  .legdot { width: 6px; height: 6px; border-radius: 50%; }
+
+  .copy-row { display: flex; gap: 8px; margin-top: 4px; }
+  .copy-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: .5px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .copy-btn:hover { border-color: var(--gold2); color: var(--gold); }
+  .copy-btn.primary {
+    background: var(--gold-glow);
+    border-color: var(--gold2);
+    color: var(--gold);
+    flex: 1;
+  }
+  .copy-btn.primary:hover { background: rgba(201,169,110,.2); }
+
+  .veo-box {
+    background: var(--bg2);
+    border: .5px solid var(--border);
+    border-left: 2px solid var(--gold2);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 100px;
+  }
+
+  .tip {
+    font-size: 12px;
+    color: var(--text2);
+    padding: 10px 12px;
+    background: var(--bg2);
+    border-radius: 6px;
+    border: .5px solid var(--border);
+    line-height: 1.6;
+  }
+  .tip b { color: var(--text); font-weight: 600; }
+  .tip span.gold { color: var(--gold); font-weight: 500; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--bg3);
+    border: .5px solid var(--gold2);
+    color: var(--gold);
+    font-size: 12px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all .2s;
+    pointer-events: none;
+    z-index: 999;
+    letter-spacing: .3px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  /* divider */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; grid-template-rows: auto; }
+    .sidebar { display: none; }
+    .output-panel { border-left: none; border-top: 1px solid var(--border); min-height: 400px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ══ TOPBAR ══ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-name">SIREN'S CALL</span>
+      <span class="brand-sub">AI Prompt Builder</span>
+    </div>
+    <div class="topbar-right">
+      <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn">
+        <span class="tt-icon">🌙</span>
+        <span id="theme-label">Night</span>
+      </button>
+      <div class="dot-live"></div>
+      Nano Banana · Veo
+    </div>
+  </header>
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Mode</div>
+      <button class="mode-btn active" data-mode="product" onclick="switchMode(this)">
+        <span class="icon">◈</span> Product Shoot
+      </button>
+      <button class="mode-btn" data-mode="ugc" onclick="switchMode(this)">
+        <span class="icon">◉</span> UGC Influencer
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Varian</div>
+      <div class="varian-wrap" id="varian-list">
+        <!-- injected by JS -->
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ══ MAIN FORM ══ -->
+  <main class="main">
+
+    <!-- ────── PRODUCT SHOOT ────── -->
+    <div id="sec-product">
+
+      <div class="form-block">
+        <div class="section-title">Vibes & atmosphere</div>
+        <div class="row2">
+          <div class="field">
+            <label>Tema</label>
+            <select id="p-theme">
+              <option value="Arabian Night Morocco">Arabian Night Morocco</option>
+              <option value="Bali tropical luxury">Bali Tropical Luxury</option>
+              <option value="French Riviera elegance">French Riviera</option>
+              <option value="dark moody">Dark Moody</option>
+              <option value="minimal Japanese">Minimal Japanese</option>
+              <option value="old money European">Old Money European</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Lighting</label>
+            <select id="p-lighting">
+              <option value="warm candlelight">Warm candlelight</option>
+              <option value="soft diffused daylight">Soft daylight</option>
+              <option value="golden hour">Golden hour</option>
+              <option value="blue hour">Blue hour</option>
+              <option value="ambient room light">Ambient room</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Props — pilih max 3</label>
+          <div class="tog-wrap" id="p-props">
+            <button class="tog on" data-val="brass tray">Brass tray</button>
+            <button class="tog on" data-val="rose petals">Rose petals</button>
+            <button class="tog" data-val="Moroccan tiles">Moroccan tiles</button>
+            <button class="tog" data-val="candles">Candles</button>
+            <button class="tog" data-val="silk fabric">Silk fabric</button>
+            <button class="tog" data-val="gold coins">Gold coins</button>
+            <button class="tog" data-val="lantern">Lantern</button>
+            <button class="tog" data-val="jasmine flowers">Jasmine</button>
+            <button class="tog" data-val="dark marble">Dark marble</button>
+            <button class="tog" data-val="oud sticks">Oud sticks</button>
+            <button class="tog" data-val="dried botanicals">Dried botanicals</button>
+            <button class="tog" data-val="crystal tray">Crystal tray</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <div class="section-title">Shot style</div>
+        <div class="card-grid cg-3" id="p-shot-grid">
+          <div class="opt-card sel" data-val="still life product photography, bottle as hero" onclick="selCard(this,'p-shot')">
+            <div class="ci">◈</div><div class="cn">Still life</div><div class="cd">Bottle hero</div>
+          </div>
+          <div class="opt-card" data-val="hand holding perfume bottle, feminine manicured hand, influencer style" onclick="selCard(this,'p-shot')">
+            <div class="ci">☜</div><div class="cn">Dipegang</div><div class="cd">Tangan influencer</div>
+          </div>
+          <div class="opt-card" data-val="pinterest flat lay, curated dreamy aesthetic" onclick="selCard(this,'p-shot')">
+            <div class="ci">⊞</div><div class="cn">Pinterest</div><div class="cd">Flat lay, dreamy</div>
+          </div>
+          <div class="opt-card" data-val="on vanity dresser, surrounded by beauty items" onclick="selCard(this,'p-shot')">
+            <div class="ci">◻</div><div class="cn">Vanity</div><div class="cd">Meja rias</div>
+          </div>
+          <div class="opt-card" data-val="unboxing haul style, just-opened, tissue paper" onclick="selCard(this,'p-shot')">
+            <div class="ci">◫</div><div class="cn">Unboxing</div><div class="cd">Raw, haul</div>
+          </div>
+          <div class="opt-card" data-val="getting ready lifestyle, perfume as part of morning routine" onclick="selCard(this,'p-shot')">
+            <div class="ci">✦</div><div class="cn">GRWM</div><div class="cd">Getting ready</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <div class="section-title">Gaya kamera</div>
+        <div class="card-grid cg-3" id="p-cam-grid">
+          <div class="opt-card" data-key="hp" onclick="selCard(this,'p-cam')">
+            <div class="ci">⊡</div><div class="cn">Foto HP</div><div class="cd">Candid, natural</div>
+          </div>
+          <div class="opt-card" data-key="film" onclick="selCard(this,'p-cam')">
+            <div class="ci">◎</div><div class="cn">Analog film</div><div class="cd">Grain, vintage</div>
+          </div>
+          <div class="opt-card sel" data-key="commercial" onclick="selCard(this,'p-cam')">
+            <div class="ci">◉</div><div class="cn">Commercial</div><div class="cd">Crisp, pro</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <div class="section-title">Catatan tambahan</div>
+        <div class="field">
+          <textarea id="p-extra" placeholder="misal: background tidak ramai, nail art gold, warna lebih warm..."></textarea>
+        </div>
+      </div>
+
+    </div><!-- /sec-product -->
+
+    <!-- ────── UGC INFLUENCER ────── -->
+    <div id="sec-ugc" class="hidden">
+
+      <div class="form-block">
+        <div class="section-title">Model persona</div>
+        <div class="face-grid" id="u-face-grid">
+          <div class="face-card sel" data-key="withface" onclick="selFace(this)">
+            <div class="fi">◉</div>
+            <div class="fn">Dengan wajah</div>
+            <div class="fd">Attach foto AI model sebagai ref</div>
+          </div>
+          <div class="face-card" data-key="faceless" onclick="selFace(this)">
+            <div class="fi">◌</div>
+            <div class="fn">Faceless</div>
+            <div class="fd">Crop di leher, fokus body & parfum</div>
+          </div>
+        </div>
+        <div id="u-face-opts">
+          <div class="row2">
+            <div class="field">
+              <label>Vibe</label>
+              <select id="u-vibe">
+                <option value="soft girl, aesthetic, clean">Soft girl / aesthetic</option>
+                <option value="dark feminine, mysterious">Dark feminine</option>
+                <option value="coquette, feminine, girly">Coquette / girly</option>
+                <option value="that girl, clean minimalist">That girl / clean</option>
+                <option value="bold confident editorial">Bold / editorial</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Makeup</label>
+              <select id="u-makeup">
+                <option value="glowy dewy skin, soft makeup">Glowy dewy</option>
+                <option value="no-makeup fresh skin">No makeup</option>
+                <option value="full glam makeup">Full glam</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Outfit</label>
+            <select id="u-outfit">
+              <option value="cozy oversized top">Cozy oversized</option>
+              <option value="white linen outfit">White linen</option>
+              <option value="silky slip dress">Silky slip dress</option>
+              <option value="casual tshirt">Casual</option>
+              <option value="robe, getting ready">Robe / getting ready</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Aksesori</label>
+            <input type="text" id="u-acc" placeholder="misal: gold ring, nail art nude...">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <div class="section-title">Setting</div>
+        <div class="card-grid cg-3" id="u-scene-grid" style="margin-bottom:12px;">
+          <div class="opt-card sel" data-val="cozy bedroom, soft natural light" onclick="selCard(this,'u-scene')">
+            <div class="ci">⊡</div><div class="cn">Bedroom</div><div class="cd">Cozy morning</div>
+          </div>
+          <div class="opt-card" data-val="minimalist white bathroom, backlit mirror" onclick="selCard(this,'u-scene')">
+            <div class="ci">◻</div><div class="cn">Bathroom</div><div class="cd">Mirror, backlit</div>
+          </div>
+          <div class="opt-card" data-val="aesthetic vanity table, beauty items" onclick="selCard(this,'u-scene')">
+            <div class="ci">◈</div><div class="cn">Vanity</div><div class="cd">Beauty setup</div>
+          </div>
+          <div class="opt-card" data-val="bright airy living room, white sofa, golden hour" onclick="selCard(this,'u-scene')">
+            <div class="ci">◎</div><div class="cn">Living room</div><div class="cd">Bright, airy</div>
+          </div>
+          <div class="opt-card" data-val="aesthetic cafe, marble table" onclick="selCard(this,'u-scene')">
+            <div class="ci">◦</div><div class="cn">Cafe</div><div class="cd">Marble, aesthetic</div>
+          </div>
+          <div class="opt-card" data-val="outdoor balcony, golden hour sunset" onclick="selCard(this,'u-scene')">
+            <div class="ci">✦</div><div class="cn">Balcony</div><div class="cd">Golden hour</div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Lighting</label>
+            <select id="u-lighting">
+              <option value="warm morning golden light">Morning golden</option>
+              <option value="soft diffused daylight">Soft daylight</option>
+              <option value="warm evening light">Evening warm</option>
+              <option value="ambient room light">Ambient room</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Mood warna</label>
+            <select id="u-color">
+              <option value="warm beige tones, cream">Warm beige / cream</option>
+              <option value="cool blue tones, minimal">Cool blue</option>
+              <option value="pink blush tones">Pink blush</option>
+              <option value="moody dark tones">Dark moody</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <div class="section-title">Shot type</div>
+        <div class="card-grid cg-3" id="u-shot-grid" style="margin-bottom:12px;">
+          <div class="opt-card sel" data-val="medium shot, upper body, holding perfume bottle" onclick="selCard(this,'u-shot')">
+            <div class="ci">◉</div><div class="cn">Medium shot</div><div class="cd">Upper body</div>
+          </div>
+          <div class="opt-card" data-val="close-up face, perfume bottle near cheek, soft smile" onclick="selCard(this,'u-shot')">
+            <div class="ci">◎</div><div class="cn">Close-up face</div><div class="cd">Botol deket pipi</div>
+          </div>
+          <div class="opt-card" data-val="close-up hands holding perfume bottle, label facing camera" onclick="selCard(this,'u-shot')">
+            <div class="ci">☜</div><div class="cn">Close-up tangan</div><div class="cd">Label ke kamera</div>
+          </div>
+          <div class="opt-card" data-val="over the shoulder mirror selfie, perfume visible" onclick="selCard(this,'u-shot')">
+            <div class="ci">◫</div><div class="cn">Mirror selfie</div><div class="cd">Over shoulder</div>
+          </div>
+          <div class="opt-card" data-val="full body, holding perfume bottle, posing" onclick="selCard(this,'u-shot')">
+            <div class="ci">◌</div><div class="cn">Full body</div><div class="cd">Posing</div>
+          </div>
+          <div class="opt-card" data-val="POV looking down at perfume bottle in hands" onclick="selCard(this,'u-shot')">
+            <div class="ci">◦</div><div class="cn">POV</div><div class="cd">Looking down</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Ekspresi / aksi</label>
+          <div class="tog-wrap" id="u-action">
+            <button class="tog on" data-val="smiling softly">Soft smile</button>
+            <button class="tog on" data-val="looking at bottle">Looking at bottle</button>
+            <button class="tog" data-val="spraying on wrist">Spray ke pergelangan</button>
+            <button class="tog" data-val="eyes closed enjoying scent">Eyes closed</button>
+            <button class="tog" data-val="eye contact with camera">Eye contact</button>
+            <button class="tog" data-val="hair flip">Hair flip</button>
+            <button class="tog" data-val="candid laugh">Candid laugh</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <div class="section-title">Gaya kamera</div>
+        <div class="card-grid cg-3" id="u-cam-grid">
+          <div class="opt-card sel" data-key="hp" onclick="selCard(this,'u-cam')">
+            <div class="ci">⊡</div><div class="cn">Foto HP</div><div class="cd">Candid, UGC</div>
+          </div>
+          <div class="opt-card" data-key="film" onclick="selCard(this,'u-cam')">
+            <div class="ci">◎</div><div class="cn">Analog film</div><div class="cd">Grain, vintage</div>
+          </div>
+          <div class="opt-card" data-key="dslr" onclick="selCard(this,'u-cam')">
+            <div class="ci">◉</div><div class="cn">DSLR</div><div class="cd">Bokeh, editorial</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <div class="section-title">Catatan tambahan</div>
+        <div class="field">
+          <textarea id="u-extra" placeholder="misal: background tidak ramai, tangan slim, cincin gold..."></textarea>
+        </div>
+      </div>
+
+    </div><!-- /sec-ugc -->
+
+  </main>
+
+  <!-- ══ OUTPUT PANEL ══ -->
+  <aside class="output-panel">
+
+    <div class="out-tabs">
+      <button class="out-tab active" onclick="switchOutTab('img',event)">Image</button>
+      <button class="out-tab" onclick="switchOutTab('veo',event)">Veo</button>
+    </div>
+
+    <!-- Image tab -->
+    <div class="out-section show" id="ot-img">
+      <div class="out-meta">
+        <span class="out-meta-label">Nano Banana Prompt</span>
+        <span class="wc-badge" id="wc">0 kata</span>
+      </div>
+      <div class="prompt-box" id="out-img">—</div>
+      <div class="legend">
+        <div class="leg"><div class="legdot" style="background:#4a9a6a"></div>Parfum lock</div>
+        <div class="leg"><div class="legdot" style="background:#888"></div>Scene & style</div>
+        <div class="leg"><div class="legdot" style="background:#c05050"></div>Negative</div>
+      </div>
+      <div class="copy-row">
+        <button class="copy-btn primary" onclick="copyText('out-img')">Copy prompt</button>
+      </div>
+    </div>
+
+    <!-- Veo tab -->
+    <div class="out-section" id="ot-veo">
+      <div class="out-meta">
+        <span class="out-meta-label">Veo Animate Prompt</span>
+      </div>
+      <div class="veo-box" id="out-veo">—</div>
+      <div class="tip">
+        <b>Tips Veo:</b> Duration <span class="gold">4–6 detik</span>, motion intensity <span class="gold">medium</span>. Gerakan subtle lebih believable dan premium.
+      </div>
+      <div class="copy-row">
+        <button class="copy-btn primary" onclick="copyText('out-veo')">Copy Veo prompt</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="tip" id="tip-main">
+      <b>Cara pakai:</b> Attach foto parfum Siren's Call sebagai referensi → paste prompt → Image Strength <span class="gold">0.65–0.75</span>
+    </div>
+
+  </aside>
+
+</div><!-- /shell -->
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+// ── DATA ──
+const VARIANS = ['Kirke','Babybloom','Blooming','Sunshine','Yasmin','Orza','Intense','B Opivm','Scandalz','Delina'];
+const DEFAULT_SEL = ['Sunshine','B Opivm','Delina'];
+
+const camMapP = {
+  hp: 'shot on iPhone, candid natural imperfections',
+  film: 'shot on 35mm film, grain warm analog',
+  commercial: 'product photography, sharp focus'
+};
+const camMapU = {
+  hp: 'shot on iPhone, candid UGC feel, natural ambient light',
+  film: 'shot on 35mm film, grain warm analog',
+  dslr: 'mirrorless camera, soft bokeh f1.8, editorial'
+};
+const ugcMotion = {
+  'medium shot, upper body, holding perfume bottle': 'subtle body sway, hand holding bottle moves gently, natural breathing, hair shifts softly',
+  'close-up face, perfume bottle near cheek, soft smile': 'soft blink, slight head tilt, hair moves, bottle steady near face',
+  'close-up hands holding perfume bottle, label facing camera': 'fingers slowly rotate bottle, slight wrist movement, label stays visible',
+  'over the shoulder mirror selfie, perfume visible': 'slight camera tilt, person adjusts hair, mirror reflection shifts naturally',
+  'full body, holding perfume bottle, posing': 'confident weight shift, bottle sways gently, hair moves',
+  'POV looking down at perfume bottle in hands': 'hands slowly turn bottle, fingers adjust grip, slight zoom in'
+};
+
+let currentMode = 'product';
+let faceKey = 'withface';
+const state = {
+  p: { shot: 'still life product photography, bottle as hero', cam: 'commercial' },
+  u: { shot: 'medium shot, upper body, holding perfume bottle', scene: 'cozy bedroom, soft natural light', cam: 'hp' }
+};
+
+// Build varian sidebar
+(function() {
+  const wrap = document.getElementById('varian-list');
+  VARIANS.forEach(v => {
+    const btn = document.createElement('button');
+    btn.className = 'varian-btn' + (DEFAULT_SEL.includes(v) ? ' sel' : '');
+    btn.dataset.val = v;
+    btn.innerHTML = `<span>${v}</span><span class="vchk">${DEFAULT_SEL.includes(v) ? '✓' : ''}</span>`;
+    btn.onclick = function() {
+      this.classList.toggle('sel');
+      this.querySelector('.vchk').textContent = this.classList.contains('sel') ? '✓' : '';
+      build();
+    };
+    wrap.appendChild(btn);
+  });
+})();
+
+function getVarians() {
+  return Array.from(document.querySelectorAll('#varian-list .varian-btn.sel')).map(b => b.dataset.val);
+}
+
+// Mode switch
+function switchMode(el) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentMode = el.dataset.mode;
+  document.getElementById('sec-product').classList.toggle('hidden', currentMode !== 'product');
+  document.getElementById('sec-ugc').classList.toggle('hidden', currentMode !== 'ugc');
+  document.getElementById('tip-main').innerHTML = currentMode === 'product'
+    ? '<b>Cara pakai:</b> Attach foto parfum Siren\'s Call → paste prompt → Image Strength <span class="gold">0.65–0.75</span>'
+    : '<b>Cara pakai:</b> Attach foto parfum + foto AI model → paste prompt → Image Strength <span class="gold">0.65–0.75</span>';
+  build();
+}
+
+// Face toggle
+function selFace(el) {
+  document.querySelectorAll('#u-face-grid .face-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  faceKey = el.dataset.key;
+  document.getElementById('u-face-opts').style.display = faceKey === 'withface' ? '' : 'none';
+  build();
+}
+
+// Generic card grid selector
+function selCard(el, group) {
+  const grid = document.getElementById(group + '-grid');
+  grid.querySelectorAll('.opt-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  if (group === 'p-shot') state.p.shot = el.dataset.val;
+  else if (group === 'p-cam')  state.p.cam  = el.dataset.key;
+  else if (group === 'u-shot') state.u.shot  = el.dataset.val;
+  else if (group === 'u-scene') state.u.scene = el.dataset.val;
+  else if (group === 'u-cam')  state.u.cam   = el.dataset.key;
+  build();
+}
+
+function getTogs(id) {
+  return Array.from(document.querySelectorAll(`#${id} .tog.on`)).map(b => b.dataset.val);
+}
+
+function switchOutTab(t, e) {
+  document.querySelectorAll('.out-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.out-section').forEach(s => s.classList.remove('show'));
+  e.target.classList.add('active');
+  document.getElementById('ot-' + t).classList.add('show');
+}
+
+// ── THEME TOGGLE ──
+function toggleTheme() {
+  const isDay = document.documentElement.classList.toggle('day');
+  document.getElementById('theme-label').textContent = isDay ? 'Day' : 'Night';
+  document.querySelector('.tt-icon').textContent = isDay ? '☀️' : '🌙';
+}
+
+// ── BUILD PROMPT ──
+function build() {
+  const variants = getVarians();
+  const variantStr = variants.length === 0
+    ? `Siren's Call`
+    : variants.length === 1
+    ? `"${variants[0]}" variant of Siren's Call`
+    : `Siren's Call variants: "${variants.join('", "')}"`;
+
+  const parfumLock = `use reference image as exact perfume bottle — keep label "Siren's Call", ${variantStr}, same font, design, and bottle shape as reference`;
+
+  let scene = '', veo = '';
+
+  if (currentMode === 'product') {
+    const theme    = document.getElementById('p-theme').value;
+    const lighting = document.getElementById('p-lighting').value;
+    const props    = getTogs('p-props').slice(0, 3);
+    const extra    = document.getElementById('p-extra').value.trim();
+    const propsStr = props.length ? ', ' + props.join(', ') : '';
+    const cam      = camMapP[state.p.cam];
+    scene = `${state.p.shot}, ${theme} atmosphere, ${lighting}${propsStr}, simple elegant composition, ${cam}${extra ? ', ' + extra : ''}`;
+    veo   = `Animate this image with gentle realistic motion. Bottle stays perfectly still and stable. ${lighting} flickers softly — light shifts across the bottle surface. Props move subtly: petals drift slightly, fabric ripples gently. Camera stays completely still. Label "Siren's Call" remains clearly readable throughout. Duration 4–6 seconds, loop-friendly. Elegant product atmosphere.`;
+
+  } else {
+    const lighting = document.getElementById('u-lighting').value;
+    const color    = document.getElementById('u-color').value;
+    const outfit   = document.getElementById('u-outfit').value;
+    const acc      = document.getElementById('u-acc').value.trim();
+    const extra    = document.getElementById('u-extra').value.trim();
+    const actions  = getTogs('u-action').slice(0, 2);
+    const cam      = camMapU[state.u.cam];
+
+    let persona = faceKey === 'withface'
+      ? `use reference image 2 as model face, ${document.getElementById('u-vibe').value}, ${document.getElementById('u-makeup').value}`
+      : `faceless model cropped at neck, aesthetic body`;
+
+    const accStr    = acc    ? `, ${acc}`   : '';
+    const extraStr  = extra  ? `, ${extra}` : '';
+    const actionStr = actions.length ? ', ' + actions.join(', ') : '';
+
+    scene = `${persona}, ${outfit}${accStr}, ${state.u.shot}${actionStr}, ${state.u.scene}, ${lighting}, ${color}, ${cam}, aesthetic UGC content${extraStr}`;
+    const motion = ugcMotion[state.u.shot] || 'subtle natural movement, realistic breathing';
+    veo = `Animate this image with gentle realistic motion. ${motion}. Camera stays still with very slight handheld wobble. ${lighting} shifts softly. Person looks natural and alive${faceKey === 'faceless' ? ', no face visible' : ''}. Perfume bottle label "Siren's Call" stays clearly visible. Duration 4–6 seconds, loop-friendly. UGC influencer content style.`;
+  }
+
+  const neg  = `changed bottle design, wrong label text, different font, blurry label, extra fingers, distorted, CGI, overrendered, watermark`;
+  const full = `${parfumLock}, ${scene} --no ${neg}`;
+
+  // Render with color
+  const el = document.getElementById('out-img');
+  el.innerHTML =
+    `<span class="hl-lock">${parfumLock}</span>` +
+    `, <span class="hl-scene">${scene}</span> ` +
+    `<span class="hl-neg">--no ${neg}</span>`;
+  el.dataset.plain = full;
+
+  const wc = (parfumLock + ' ' + scene).split(/\s+/).filter(Boolean).length;
+  const wcEl = document.getElementById('wc');
+  wcEl.textContent = wc + ' kata';
+  wcEl.className = 'wc-badge ' + (wc <= 50 ? 'ok' : wc <= 65 ? '' : 'warn');
+
+  document.getElementById('out-veo').textContent = veo;
+  document.getElementById('out-veo').dataset.plain = veo;
+}
+
+// Copy
+function copyText(id) {
+  const el = document.getElementById(id);
+  const text = el.dataset.plain || el.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+  });
+}
+
+// Tog buttons
+document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', function() {
+  this.classList.toggle('on');
+  build();
+}));
+document.querySelectorAll('select, input, textarea').forEach(el => el.addEventListener('input', build));
+
+build();
+</script>
+</body>
+</html>
